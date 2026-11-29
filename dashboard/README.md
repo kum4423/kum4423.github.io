@@ -1,6 +1,6 @@
 # 防災ダッシュボード
 
-YouTube ライブ配信と地震情報(P2P地震情報 API)を1画面に並べるダッシュボード。
+YouTube ライブ配信、地震情報(P2P地震情報 API)、天気予報(気象庁 JSON)を1画面に並べるダッシュボード。
 機能は「ウィジェット」単位で追加できます。
 
 ## 構成
@@ -14,6 +14,7 @@ js/core/                保存(store)・設定フォーム(settings)・ウィジ
 js/widgets/index.js     表示するウィジェットの一覧 ← 追加時はここに1行
 js/widgets/video.js     YouTube ライブ配信
 js/widgets/quake.js     地震情報
+js/widgets/weather.js   天気予報(気象庁 JSON)
 js/widgets/_template.js 新規ウィジェットのひな形
 ```
 

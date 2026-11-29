@@ -1,0 +1,23 @@
+.w-weather { display:flex; flex-direction:column; background:var(--bg); overflow-y:auto; }
+.w-weather .wHead { flex:none; display:flex; flex-wrap:wrap; align-items:center; gap:6px 8px; padding:8px 12px; border-bottom:1px solid var(--line); font-size:12px; color:var(--muted); }
+.w-weather .wHead b { color:var(--fg); font-size:14px; margin-right:4px; }
+.w-weather .wHead select { background:#252c36; color:var(--fg); border:1px solid #38414d; border-radius:6px; padding:2px 6px; font-size:12px; max-width:11em; }
+.w-weather .wHead .rep { margin-left:auto; }
+.w-weather .days { display:grid; grid-template-columns:repeat(auto-fit, minmax(150px, 1fr)); gap:8px; padding:10px 12px; }
+.w-weather .day { background:var(--panel); border:1px solid var(--line); border-radius:10px; padding:10px; }
+.w-weather .day .lbl { font-size:12px; color:var(--muted); }
+.w-weather .day .lbl b { color:var(--fg); font-size:14px; margin-right:4px; }
+.w-weather .day .ico { font-size:38px; line-height:1.2; margin:4px 0; }
+.w-weather .day .txt { font-size:12px; line-height:1.5; min-height:3em; }
+.w-weather .day .tmp { margin-top:6px; font-size:15px; font-weight:700; }
+.w-weather .tmp .lo { color:#6cb6ff; } .w-weather .tmp .hi { color:#ff8a7a; } .w-weather .tmp .sl { color:var(--muted); font-weight:400; }
+.w-weather .pops { display:flex; gap:4px; margin-top:6px; flex-wrap:wrap; }
+.w-weather .pops span { font-size:10px; color:var(--muted); background:#0f1317; border-radius:4px; padding:1px 5px; }
+.w-weather .pops span.hi { color:#cfe6ff; background:#1f3350; }
+.w-weather .weekly { padding:0 12px 12px; }
+.w-weather .weekly h4 { margin:4px 0 6px; font-size:12px; color:var(--muted); font-weight:500; }
+.w-weather .wk { display:grid; grid-template-columns:5.5em 2em 1fr auto auto; align-items:center; gap:8px; padding:5px 0; border-bottom:1px solid var(--line); font-size:12px; }
+.w-weather .wk .d { color:var(--muted); } .w-weather .wk .i { font-size:18px; }
+.w-weather .wk .p { color:var(--muted); font-size:11px; }
+.w-weather .note { padding:0 12px 12px; font-size:11px; color:var(--muted); }
+.w-weather .empty { padding:24px 12px; color:var(--muted); font-size:13px; text-align:center; line-height:1.7; }
