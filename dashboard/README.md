@@ -7,7 +7,7 @@ YouTube ライブ配信、地震情報(P2P地震情報 API)、天気予報(気�
 
 ```
 index.html              画面の骨組み
-css/style.css           全体のスタイル(レイアウト・設定パネル)
+css/style.css           全体のスタイル(Dark Operations: 色・サイドバー・パネル・設定パネル)
 css/widgets/*.css       ウィジェットごとのスタイル
 js/main.js              本体(並べ方・表示切替・設定パネル)
 js/core/                保存(store)・設定フォーム(settings)・ウィジェット間通信(bus)
@@ -30,12 +30,15 @@ js/widgets/_template.js 新規ウィジェットのひな形
 
 ```js
 export default {
-  id, title, icon, defaultSize, styles, settings,
+  id, title, icon(SVG文字列), defaultSize, styles, settings,
   mount(root, ctx) { ...; return { onConfig, refresh, onVisibility, destroy }; }
 }
 ```
 
 - `ctx.config` 現在の設定 / `ctx.setConfig(patch)` 保存
+- `ctx.actions` パネル見出しの操作エリア(ボタン・プルダウンを置ける)
+- `ctx.setStatus(level, text)` 見出し右のバッジと、画面上部の全体ステータスに反映(level: `ok` `info` `warn` `crit`)
+- `ctx.setCount(n)` サイドバーに警報などの件数を出す
 - `ctx.bus.on(name, fn)` / `ctx.bus.emit(name, data)` ウィジェット間の通知
 - 1つのウィジェットが例外を出しても、そのパネルにエラーが出るだけで他は動きます。
 

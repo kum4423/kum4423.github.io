@@ -22,7 +22,7 @@ const parseSources = text => (text || "").split("\n").map(l => l.trim()).filter(
 export default {
   id: "video",
   title: "ライブ映像",
-  icon: "📺",
+  icon: '<svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"><rect x="2" y="3.5" width="12" height="9" rx="1.5"/><path d="M7 6.3v3.4l2.8-1.7z"/></svg>',
   defaultSize: 40,
   styles: ["css/widgets/video.css"],
   defaults: { current: "" },
@@ -33,16 +33,18 @@ export default {
   }],
 
   mount(root, ctx) {
-    const head = Object.assign(document.createElement("div"), { className: "vHead" });
+    const seg = Object.assign(document.createElement("div"), { className: "seg" });
+    ctx.actions.append(seg);
     const frame = Object.assign(document.createElement("div"), { className: "vFrame" });
-    root.append(head, frame);
+    root.append(frame);
     let sources = [], visible = true;
 
     const loadFrame = () => {
       frame.replaceChildren();
       if (!visible) return;
       const s = sources.find(x => x.name === ctx.config.current);
-      if (!s) { frame.append(Object.assign(document.createElement("div"), { className: "empty", textContent: "⚙設定でライブ配信を追加してください" })); return; }
+      if (!s) { ctx.setStatus("warn", "未設定"); frame.append(Object.assign(document.createElement("div"), { className: "empty", textContent: "設定でライブ配信を追加してください" })); return; }
+      ctx.setStatus("ok", "LIVE");
       const f = document.createElement("iframe");
       f.src = `https://www.youtube.com/embed/${s.id}?autoplay=1&mute=1&playsinline=1&rel=0`;
       f.title = s.name;
@@ -55,10 +57,15 @@ export default {
     const render = () => {
       sources = parseSources(ctx.config.sources);
       if (!sources.some(s => s.name === ctx.config.current)) ctx.setConfig({ current: sources[0]?.name || "" });
-      head.replaceChildren(...sources.map(s => {
-        const b = Object.assign(document.createElement("button"), { textContent: s.name });
-        b.classList.toggle("on", s.name === ctx.config.current);
-        b.onclick = () => { ctx.setConfig({ current: s.name }); head.querySelectorAll("button").forEach(x => x.classList.toggle("on", x === b)); loadFrame(); };
+      seg.hidden = sources.length < 2;
+      seg.replaceChildren(...sources.map(s => {
+        const b = Object.assign(document.createElement("button"), { textContent: s.name, type: "button" });
+        b.setAttribute("aria-pressed", String(s.name === ctx.config.current));
+        b.onclick = () => {
+          ctx.setConfig({ current: s.name });
+          seg.querySelectorAll("button").forEach(x => x.setAttribute("aria-pressed", String(x === b)));
+          loadFrame();
+        };
         return b;
       }));
       loadFrame();

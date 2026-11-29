@@ -90,7 +90,7 @@ function build(data, cfg) {
 export default {
   id: "weather",
   title: "天気予報",
-  icon: "⛅",
+  icon: '<svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"><path d="M4.5 12.5h7a2.5 2.5 0 0 0 .3-5 3.5 3.5 0 0 0-6.7-.8A3 3 0 0 0 4.5 12.5z"/></svg>',
   defaultSize: 30,
   styles: ["css/widgets/weather.css"],
   defaults: { subarea: "", station: "" },
@@ -101,8 +101,8 @@ export default {
   }],
 
   mount(root, ctx) {
-    root.innerHTML = `<div class="wHead"></div><div class="body"></div>`;
-    const head = root.querySelector(".wHead"), body = root.querySelector(".body");
+    root.innerHTML = `<div class="body"></div>`;
+    const head = ctx.actions, body = root.querySelector(".body");
     let data = null, timer = null, closed = false, loadedOffice = null;
 
     const select = (items, value, onChange) => {
@@ -117,11 +117,11 @@ export default {
       if (!data) return;
       const v = build(data, ctx.config);
       const officeName = (OFFICES.find(o => o[0] === ctx.config.office) || [, ctx.config.office])[1];
-      head.append(el("b", "", officeName));
+      head.append(el("span", "pane-sub", officeName));
       if (v.subs.length > 1) head.append(select(v.subs, v.sub, x => { ctx.setConfig({ subarea: x }); render(); }));
       if (v.stations.length > 1) head.append(select(v.stations, v.station, x => { ctx.setConfig({ station: x }); render(); }));
       const rep = new Date(v.report);
-      head.append(el("span", "rep", `${v.office} ${rep.getMonth() + 1}/${rep.getDate()} ${String(rep.getHours()).padStart(2, "0")}:${String(rep.getMinutes()).padStart(2, "0")}発表`));
+      ctx.setStatus("ok", `${v.office} ${String(rep.getHours()).padStart(2, "0")}:${String(rep.getMinutes()).padStart(2, "0")}発表`);
 
       const grid = el("div", "days");
       for (const d of v.days) {
@@ -163,6 +163,7 @@ export default {
         render();
       } catch (e) {
         if (closed) return;
+        ctx.setStatus("crit", "取得失敗");
         if (!data) { head.replaceChildren(); body.replaceChildren(el("div", "empty", `天気予報を取得できませんでした。\n(${e.message})\n再読込ボタンで再試行できます。`)); body.firstChild.style.whiteSpace = "pre-line"; }
       }
     };

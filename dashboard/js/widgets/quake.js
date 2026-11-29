@@ -18,7 +18,6 @@ const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls)
 const fmtTime = t => (t || "").slice(5, 16);
 const mag = h => (h && h.magnitude >= 0) ? `M${Number(h.magnitude).toFixed(1)}` : "M不明";
 const dep = h => !h || h.depth < 0 ? "深さ不明" : h.depth === 0 ? "ごく浅い" : `深さ${h.depth}km`;
-const stamp = () => new Date().toLocaleTimeString("ja-JP", { hour: "2-digit", minute: "2-digit", second: "2-digit" });
 
 function scBadge(v, mini) {
   const [label, cap] = SCALE[v] || ["?", "不明"];
@@ -32,15 +31,13 @@ function scBadge(v, mini) {
 export default {
   id: "quake",
   title: "地震情報",
-  icon: "🌋",
+  icon: '<svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M1 8h2.5L5 3l2.5 10L9.3 6l1.2 2H15"/></svg>',
   defaultSize: 60,
   styles: ["css/widgets/quake.css"],
   settings: [{ key: "keep", type: "number", default: 40, min: 10, max: 100, label: "一覧に残す件数(10〜100)" }],
 
   mount(root, ctx) {
     root.innerHTML = `
-      <div class="qHead"><span class="dot"></span><span class="status">接続中…</span>
-        <a href="https://www.lmoni.bosai.go.jp/monitor/" target="_blank" rel="noopener">強震モニタを開く ↗</a></div>
       <div class="alerts"></div>
       <div class="qList"><div class="empty">読み込み中…</div></div>
       <div class="qDetail"><div class="empty">地震を選ぶと詳細が表示されます</div></div>`;
@@ -51,7 +48,11 @@ export default {
     const seen = new Set();
     let ws = null, retry = 0, pollTimer = null, eewTimer = null, reconnectTimer = null, closed = false;
 
-    const setStatus = (kind, text) => { $(".dot").className = "dot " + kind; $(".status").textContent = text; };
+    const LEVEL = { live: "ok", poll: "warn", err: "crit", "": "info" };
+    const setStatus = (kind, text) => ctx.setStatus(LEVEL[kind] ?? "info", text);
+    const link = Object.assign(document.createElement("a"), { className: "btn sm", href: "https://www.lmoni.bosai.go.jp/monitor/", target: "_blank", rel: "noopener", textContent: "強震モニタ ↗" });
+    ctx.actions.append(link);
+    const syncCount = () => ctx.setCount(root.querySelectorAll(".alert").length);
 
     /* ---- 描画 ---- */
     const renderList = () => {
@@ -106,22 +107,24 @@ export default {
       if (it.test) return;
       const box = $(".alerts");
       box.querySelector(".eew")?.remove();
-      if (it.cancelled) return;
+      if (it.cancelled) { syncCount(); return; }
       const h = it.earthquake?.hypocenter || {};
       const a = el("div", "alert eew", `緊急地震速報(警報) ${h.name || ""} ${mag(h)}`);
       const areas = (it.areas || []).map(x => x.name).filter(Boolean).slice(0, 12).join("、");
       if (areas) a.append(el("small", "", `対象: ${areas}`));
       box.prepend(a);
       clearTimeout(eewTimer);
-      eewTimer = setTimeout(() => a.remove(), 3 * 60 * 1000);
+      eewTimer = setTimeout(() => { a.remove(); syncCount(); }, 3 * 60 * 1000);
+      syncCount();
     };
     const renderTsunami = () => {
       const box = $(".alerts");
       box.querySelector(".tsu")?.remove();
-      if (!tsunami || tsunami.cancelled || !(tsunami.areas || []).length) return;
+      if (!tsunami || tsunami.cancelled || !(tsunami.areas || []).length) { syncCount(); return; }
       const a = el("div", "alert tsu", "津波予報が発表されています");
       a.append(el("small", "", tsunami.areas.slice(0, 8).map(x => `${x.name}(${GRADE[x.grade] || "予報"})`).join("、")));
       box.append(a);
+      syncCount();
     };
 
     /* ---- データ ---- */
@@ -154,8 +157,8 @@ export default {
     const startPolling = () => {
       if (pollTimer) return;
       pollTimer = setInterval(async () => {
-        try { await fetchHistory(); await fetchTsunami(); setStatus("poll", `1分ごとに更新中 ・ 最終 ${stamp()}`); }
-        catch { setStatus("err", "取得に失敗しました。再試行します"); }
+        try { await fetchHistory(); await fetchTsunami(); setStatus("poll", "1分ごと更新"); }
+        catch { setStatus("err", "取得失敗"); }
       }, POLL_MS);
     };
     const stopPolling = () => { clearInterval(pollTimer); pollTimer = null; };
@@ -163,26 +166,27 @@ export default {
     const connect = () => {
       if (closed) return;
       try { ws = new WebSocket(WS_URL); } catch { startPolling(); return; }
-      ws.onopen = () => { retry = 0; stopPolling(); setStatus("live", `リアルタイム受信中 ・ ${stamp()}`); fetchHistory().catch(() => {}); fetchTsunami(); };
+      ws.onopen = () => { retry = 0; stopPolling(); setStatus("live", "LIVE"); fetchHistory().catch(() => {}); fetchTsunami(); };
       ws.onmessage = ev => {
         let it; try { it = JSON.parse(ev.data); } catch { return; }
         if (it.code === 551) { if (addQuake(it, true)) { renderAll(); ctx.bus.emit("quake:new", it); } }
         else if (it.code === 552) { tsunami = it; renderTsunami(); ctx.bus.emit("tsunami", it); }
         else if (it.code === 556) { showEew(it); if (!it.test && !it.cancelled) ctx.bus.emit("eew", it); }
-        setStatus("live", `リアルタイム受信中 ・ ${stamp()}`);
+        setStatus("live", "LIVE");
       };
       ws.onclose = ws.onerror = () => {
         if (closed) return;
-        setStatus("poll", "再接続中(その間は1分ごとに更新)");
+        setStatus("poll", "再接続中");
         startPolling();
         clearTimeout(reconnectTimer);
         reconnectTimer = setTimeout(connect, Math.min(60000, 3000 * 2 ** retry++));
       };
     };
 
+    setStatus("", "接続中");
     (async () => {
-      try { await fetchHistory(); setStatus("poll", `取得済み ・ ${stamp()}`); }
-      catch { setStatus("err", "取得に失敗しました(ネットワークを確認)"); $(".qList").replaceChildren(el("div", "empty", "地震情報を取得できませんでした")); }
+      try { await fetchHistory(); setStatus("poll", "取得済み"); }
+      catch { setStatus("err", "取得失敗"); $(".qList").replaceChildren(el("div", "empty", "地震情報を取得できませんでした")); }
       fetchTsunami();
       connect();
     })();

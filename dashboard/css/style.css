@@ -1,43 +1,135 @@
-/* ===== 共通(ダッシュボード本体) ===== */
-:root { --bg:#111418; --panel:#1a1f26; --fg:#e6e9ee; --muted:#8a94a3; --accent:#4aa3ff; --line:#2a313b; --bar:36px; }
+/* Dark Operations — ダッシュボード共通スタイル
+   固定サイドバー(208px) + トップバー + パネル(カード)。常にダークの1テーマ。 */
+:root {
+  --canvas: #0B0E14;
+  --surface: #131822;
+  --surface-hover: #1A202E;
+  --border: #232B3E;
+  --grid: #1E293B;
+  --text: #F1F5F9;
+  --text-sub: #94A3B8;
+  --text-mute: #64748B;
+  --ok: #10B981;
+  --info: #38BDF8;
+  --warn: #F59E0B;
+  --crit: #EF4444;
+  --ok-bg: rgba(16,185,129,.12);
+  --info-bg: rgba(56,189,248,.12);
+  --warn-bg: rgba(245,158,11,.12);
+  --crit-bg: rgba(239,68,68,.12);
+  --font-ui: "Inter", "Noto Sans JP", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
+  color-scheme: dark;
+}
 * { box-sizing: border-box; }
-html, body { margin:0; height:100%; background:var(--bg); color:var(--fg);
-  font-family: system-ui, "Hiragino Sans", "Yu Gothic", sans-serif; overflow:hidden; }
+html, body { height: 100%; background: var(--canvas); }
+body { margin: 0; color: var(--text); font: 13px/1.5 var(--font-ui); font-variant-numeric: tabular-nums; overflow: hidden; }
+.num, .mono { font-variant-numeric: tabular-nums; }
+.mono { font-family: var(--font-mono); }
+button { font: inherit; color: inherit; cursor: pointer; }
+:focus-visible { outline: 2px solid var(--info); outline-offset: 2px; }
+[hidden] { display: none !important; }
 
-#bar { height:var(--bar); display:flex; align-items:center; gap:8px; padding:0 10px;
-  background:var(--panel); border-bottom:1px solid var(--line); font-size:13px; overflow-x:auto; white-space:nowrap; }
-#bar .title { font-weight:600; margin-right:6px; }
-#bar .sep { width:1px; height:18px; background:#38414d; flex:none; }
-#bar .spacer { flex:1; }
-#toggles { display:flex; gap:6px; }
-button { background:#252c36; color:var(--fg); border:1px solid #38414d; border-radius:6px;
-  padding:3px 9px; font-size:12px; cursor:pointer; font-family:inherit; }
-button:hover { border-color:var(--accent); }
-button.on { background:var(--accent); border-color:var(--accent); color:#06121f; font-weight:600; }
+.app { display: grid; grid-template-columns: 208px minmax(0,1fr); height: 100vh; }
+
+/* ===== サイドバー ===== */
+.side { height: 100vh; background: var(--canvas); border-right: 1px solid var(--border); padding: 16px 12px; display: flex; flex-direction: column; gap: 4px; overflow-y: auto; }
+.brand { display: flex; align-items: center; gap: 10px; padding: 4px 8px 16px; font-weight: 700; letter-spacing: .02em; }
+.brand-mark { width: 24px; height: 24px; flex: none; border-radius: 6px; background: var(--ok-bg); border: 1px solid var(--ok); display: grid; place-items: center; }
+.brand small { display: block; font-weight: 400; color: var(--text-mute); font-size: 11px; letter-spacing: 0; }
+.nav-label { color: var(--text-mute); font-size: 11px; letter-spacing: .08em; padding: 12px 8px 4px; }
+.nav { display: flex; flex-direction: column; gap: 2px; }
+.nav-item { display: flex; align-items: center; gap: 10px; width: 100%; padding: 7px 8px; border-radius: 6px; background: transparent; color: var(--text-sub); border: 1px solid transparent; text-align: left; }
+.nav-item svg { flex: none; }
+.nav-item:hover { background: var(--surface); color: var(--text); }
+.nav-item[aria-pressed="true"] { background: var(--surface); border-color: var(--border); color: var(--text); }
+.nav-item[aria-pressed="true"] svg { color: var(--ok); }
+.nav-item .count { margin-left: auto; font-size: 11px; padding: 0 6px; border-radius: 10px; background: var(--crit-bg); color: var(--crit); font-family: var(--font-mono); }
+.side-foot { margin-top: auto; padding: 10px 8px; border-top: 1px solid var(--border); color: var(--text-mute); font-size: 11px; }
+
+/* ===== トップバー ===== */
+.main { min-width: 0; min-height: 0; display: flex; flex-direction: column; height: 100vh; }
+.top { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; padding: 12px 20px; background: var(--canvas); border-bottom: 1px solid var(--border); }
+.top h1 { font-size: 15px; font-weight: 600; margin: 0; }
+.top .sub { color: var(--text-mute); font-size: 12px; }
+.spacer { flex: 1 1 0; }
+.clock { font-family: var(--font-mono); color: var(--text-sub); font-size: 12px; }
+
+.badge { display: inline-flex; align-items: center; gap: 6px; padding: 2px 8px; border-radius: 999px; font-size: 11px; font-weight: 500; border: 1px solid transparent; white-space: nowrap; }
+.badge.ok   { color: var(--ok);   background: var(--ok-bg);   border-color: rgba(16,185,129,.3); }
+.badge.warn { color: var(--warn); background: var(--warn-bg); border-color: rgba(245,158,11,.3); }
+.badge.crit { color: var(--crit); background: var(--crit-bg); border-color: rgba(239,68,68,.3); }
+.badge.info { color: var(--info); background: var(--info-bg); border-color: rgba(56,189,248,.3); }
+.dot { width: 7px; height: 7px; border-radius: 50%; background: var(--ok); position: relative; flex: none; }
+.dot::after { content: ""; position: absolute; inset: 0; border-radius: 50%; background: var(--ok); animation: pulse 2s ease-out infinite; }
+.dot.warn, .dot.warn::after { background: var(--warn); }
+.dot.crit, .dot.crit::after { background: var(--crit); }
+.dot.info, .dot.info::after { background: var(--info); }
+@keyframes pulse { 0% { transform: scale(1); opacity: .7; } 100% { transform: scale(3); opacity: 0; } }
+
+.seg { display: inline-flex; border: 1px solid var(--border); border-radius: 6px; background: var(--surface); padding: 2px; }
+.seg button { border: 0; background: transparent; padding: 3px 10px; border-radius: 4px; color: var(--text-sub); font-size: 12px; }
+.seg button:hover { color: var(--text); }
+.seg button[aria-pressed="true"] { background: var(--surface-hover); color: var(--text); box-shadow: inset 0 0 0 1px var(--border); }
+.btn { display: inline-flex; align-items: center; gap: 6px; padding: 5px 12px; border-radius: 6px; border: 1px solid var(--border); background: var(--surface); font-size: 12px; font-weight: 500; text-decoration: none; color: var(--text); }
+.btn:hover { background: var(--surface-hover); }
+.btn.primary { background: var(--ok); border-color: var(--ok); color: #04130D; }
+.btn.primary:hover { background: #34D399; border-color: #34D399; }
+.btn.sm { padding: 2px 9px; font-size: 11px; }
 
 /* ===== パネル配置(flex の order で並べ替え。DOMは動かさない=iframeが再読込されない) ===== */
-#main { height:calc(100% - var(--bar)); display:flex; }
-#main.col { flex-direction:column; }
-.pane { position:relative; min-width:0; min-height:0; overflow:hidden; background:var(--bg); }
-.pane-body { position:absolute; inset:0; }
-.divider { flex:0 0 6px; background:var(--line); cursor:col-resize; }
-#main.col .divider { cursor:row-resize; }
-.divider:hover, .divider.drag { background:var(--accent); }
-body.dragging iframe { pointer-events:none; }
-.widget-error { padding:16px; color:#ff9b9b; font-size:13px; line-height:1.6; }
-@media (max-width: 760px) { #main { flex-direction:column; } .divider { cursor:row-resize; } }
+.content { flex: 1; min-height: 0; padding: 16px 20px 20px; }
+#main { height: 100%; display: flex; }
+#main.col { flex-direction: column; }
+.pane { container-type: inline-size; position: relative; min-width: 0; min-height: 0; display: flex; flex-direction: column; background: var(--surface); border: 1px solid var(--border); border-radius: 8px; overflow: hidden; }
+.pane-h { flex: none; display: grid; grid-template-columns: auto minmax(0,1fr) auto; grid-template-areas: "title tools badge"; align-items: center; gap: 6px 10px; padding: 9px 14px; border-bottom: 1px solid var(--border); min-height: 41px; }
+.pane-h h2 { grid-area: title; }
+.pane-h .badge { grid-area: badge; justify-self: end; }
+@container (max-width: 560px) { .pane-h { grid-template-columns: minmax(0,1fr) auto; grid-template-areas: "title badge" "tools tools"; } }
+.pane-actions:empty { display: none; }
+.pane-h h2 { margin: 0; font-size: 12px; font-weight: 500; color: var(--text-sub); letter-spacing: .02em; display: flex; align-items: center; gap: 8px; white-space: nowrap; }
+.pane-h h2 svg { color: var(--text-mute); flex: none; }
+.pane-actions { grid-area: tools; display: flex; align-items: center; gap: 6px; flex-wrap: wrap; min-width: 0; }
+.pane-sub { color: var(--text); font-weight: 600; font-size: 12px; }
+.pane-body { position: relative; flex: 1; min-height: 0; }
+.divider { flex: 0 0 14px; position: relative; cursor: col-resize; touch-action: none; }
+.divider::before { content: ""; position: absolute; inset: 20% 6px; border-radius: 2px; background: var(--border); opacity: 0; transition: opacity .12s; }
+.divider:hover::before, .divider.drag::before { opacity: 1; background: var(--info); }
+#main.col .divider { cursor: row-resize; }
+#main.col .divider::before { inset: 6px 20%; }
+body.dragging iframe { pointer-events: none; }
+body.dragging { user-select: none; }
+.widget-error { padding: 16px; color: var(--crit); font-size: 13px; line-height: 1.6; }
 
 /* ===== 設定パネル(各ウィジェットの settings 定義から自動生成) ===== */
-#settings { position:fixed; top:calc(var(--bar) + 8px); right:10px; z-index:10; width:min(520px, 94vw);
-  max-height:calc(100% - var(--bar) - 24px); overflow-y:auto;
-  background:var(--panel); border:1px solid #38414d; border-radius:10px; padding:14px; display:none;
-  box-shadow:0 8px 30px rgba(0,0,0,.5); font-size:13px; }
-#settings.open { display:block; }
-#settings fieldset { border:1px solid var(--line); border-radius:8px; margin:0 0 12px; padding:8px 12px 12px; }
-#settings legend { padding:0 6px; color:#aab3c0; }
-#settings label { display:block; margin:10px 0 3px; color:#aab3c0; }
+#settings { position: fixed; top: 64px; right: 20px; z-index: 30; width: min(520px, calc(100vw - 24px)); max-height: calc(100vh - 84px); overflow-y: auto;
+  background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 14px 16px; display: none; box-shadow: 0 12px 40px rgba(0,0,0,.55); }
+#settings.open { display: block; }
+#settings .set-h { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; }
+#settings .set-h h2 { margin: 0; font-size: 13px; font-weight: 600; }
+#settings fieldset { border: 1px solid var(--border); border-radius: 8px; margin: 0 0 12px; padding: 4px 12px 12px; min-width: 0; }
+#settings legend { padding: 0 6px; color: var(--text-sub); font-size: 12px; }
+#settings label { display: block; margin: 10px 0 4px; color: var(--text-sub); font-size: 12px; }
 #settings input[type=text], #settings input[type=number], #settings textarea, #settings select {
-  width:100%; padding:6px 8px; background:#0f1317; color:var(--fg); border:1px solid #38414d; border-radius:6px; font-family:inherit; font-size:13px; }
-#settings textarea { min-height:90px; resize:vertical; }
-#settings small { color:var(--muted); display:block; margin-top:3px; line-height:1.5; }
-#settings .row { display:flex; gap:8px; justify-content:flex-end; }
+  width: 100%; padding: 6px 8px; background: var(--canvas); color: var(--text); border: 1px solid var(--border); border-radius: 6px; font: inherit; }
+#settings textarea { min-height: 96px; resize: vertical; font-family: var(--font-mono); font-size: 12px; }
+#settings small { color: var(--text-mute); display: block; margin-top: 4px; line-height: 1.5; font-size: 11px; }
+#settings .row { display: flex; gap: 8px; justify-content: flex-end; }
+
+/* ===== 画面が狭いとき: サイドバーを上に、パネルは縦積み ===== */
+@media (max-width: 860px) {
+  html, body { overflow: auto; }
+  .app { grid-template-columns: minmax(0,1fr); height: auto; min-height: 100vh; }
+  .side { height: auto; flex-direction: row; align-items: center; padding: 8px 12px; overflow-x: auto; gap: 8px; border-right: 0; border-bottom: 1px solid var(--border); }
+  .brand { padding: 0 8px 0 0; white-space: nowrap; }
+  .brand small, .nav-label, .side-foot { display: none; }
+  .nav { flex-direction: row; }
+  .nav-item { white-space: nowrap; width: auto; }
+  .main { height: auto; }
+  .top, .content { padding-left: 16px; padding-right: 16px; }
+  #main, #main.col { height: auto; flex-direction: column; }
+  .pane { flex: none !important; min-height: 420px; }
+  .divider { display: none !important; }
+  #settings { top: 8px; right: 8px; }
+}
+@media (prefers-reduced-motion: reduce) { .dot::after { animation: none; } }
