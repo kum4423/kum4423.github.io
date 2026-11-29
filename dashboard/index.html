@@ -5,29 +5,30 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>防災ダッシュボード</title>
 <style>
-  :root { --bg:#111418; --panel:#1a1f26; --fg:#e6e9ee; --accent:#4aa3ff; --bar:36px; }
+  :root { --bg:#111418; --panel:#1a1f26; --fg:#e6e9ee; --muted:#8a94a3; --accent:#4aa3ff; --line:#2a313b; --bar:36px; }
   * { box-sizing: border-box; }
   html, body { margin:0; height:100%; background:var(--bg); color:var(--fg);
     font-family: system-ui, "Hiragino Sans", "Yu Gothic", sans-serif; overflow:hidden; }
   #bar { height:var(--bar); display:flex; align-items:center; gap:8px; padding:0 10px;
-    background:var(--panel); border-bottom:1px solid #2a313b; font-size:13px; }
+    background:var(--panel); border-bottom:1px solid var(--line); font-size:13px; overflow-x:auto; white-space:nowrap; }
   #bar .title { font-weight:600; margin-right:6px; }
   #bar button, #bar select { background:#252c36; color:var(--fg); border:1px solid #38414d;
     border-radius:6px; padding:3px 9px; font-size:12px; cursor:pointer; }
   #bar button:hover { border-color:var(--accent); }
   #bar button.on { background:var(--accent); border-color:var(--accent); color:#06121f; font-weight:600; }
-  #bar .sep { width:1px; height:18px; background:#38414d; margin:0 2px; }
+  #bar .sep { width:1px; height:18px; background:#38414d; margin:0 2px; flex:none; }
   #bar .spacer { flex:1; }
   #main { height:calc(100% - var(--bar)); display:flex; }
   #main.col { flex-direction:column; }
   .pane { position:relative; min-width:0; min-height:0; background:#000; }
+  #paneQuake { background:var(--bg); display:flex; flex-direction:column; }
   .pane iframe { position:absolute; inset:0; width:100%; height:100%; border:0; }
   .pane .tag { position:absolute; left:8px; top:6px; z-index:2; font-size:11px; padding:1px 7px;
     border-radius:4px; background:rgba(0,0,0,.55); color:#cfd6e0; pointer-events:none; }
-  #split { flex:0 0 6px; background:#2a313b; cursor:col-resize; }
+  #split { flex:0 0 6px; background:var(--line); cursor:col-resize; }
   #main.col #split { cursor:row-resize; }
   #split:hover, #split.drag { background:var(--accent); }
-  body.dragging iframe { pointer-events:none; }  /* ドラッグ中にiframeがマウスを奪わないように */
+  body.dragging iframe { pointer-events:none; }
   #settings { position:fixed; top:calc(var(--bar) + 8px); right:10px; z-index:10; width:min(480px, 94vw);
     background:var(--panel); border:1px solid #38414d; border-radius:10px; padding:14px; display:none;
     box-shadow:0 8px 30px rgba(0,0,0,.5); font-size:13px; }
@@ -36,10 +37,56 @@
   #settings input[type=text] { width:100%; padding:6px 8px; background:#0f1317; color:var(--fg);
     border:1px solid #38414d; border-radius:6px; }
   #settings .row { display:flex; gap:8px; margin-top:12px; justify-content:flex-end; }
-  #settings small { color:#8a94a3; display:block; margin-top:3px; line-height:1.5; }
-  .fallback { position:absolute; inset:auto 0 0 0; z-index:1; padding:6px 10px; font-size:12px;
-    background:rgba(0,0,0,.65); text-align:center; }
-  .fallback a { color:var(--accent); }
+  #settings .row button { background:#252c36; color:var(--fg); border:1px solid #38414d; border-radius:6px; padding:4px 10px; cursor:pointer; }
+  #settings small { color:var(--muted); display:block; margin-top:3px; line-height:1.5; }
+
+  /* ---- 地震情報パネル ---- */
+  #qHead { flex:none; display:flex; align-items:center; gap:10px; padding:8px 12px; border-bottom:1px solid var(--line);
+    font-size:12px; color:var(--muted); }
+  #qHead .dot { width:9px; height:9px; border-radius:50%; background:#777; flex:none; }
+  #qHead .dot.live { background:#3ecf6e; box-shadow:0 0 6px #3ecf6e; }
+  #qHead .dot.poll { background:#e6b422; }
+  #qHead .dot.err  { background:#e5484d; }
+  #qHead a { color:var(--accent); text-decoration:none; margin-left:auto; }
+  #qHead a:hover { text-decoration:underline; }
+  #alerts { flex:none; }
+  .alert { padding:9px 12px; font-size:14px; font-weight:600; border-bottom:1px solid var(--line); }
+  .alert small { display:block; font-weight:400; opacity:.9; margin-top:2px; }
+  .alert.eew { background:#b3261e; color:#fff; animation:blink 1s steps(2,start) infinite; }
+  .alert.tsu { background:#7a3b00; color:#fff; }
+  @keyframes blink { 50% { background:#7d1a15; } }
+  #qBody { flex:1; min-height:0; display:flex; flex-direction:column; }
+  #qList { flex:1 1 55%; min-height:80px; overflow-y:auto; }
+  .q { display:flex; align-items:center; gap:10px; padding:8px 12px; border-bottom:1px solid var(--line); cursor:pointer; }
+  .q:hover { background:#202733; }
+  .q.sel { background:#1f2b3b; box-shadow:inset 3px 0 0 var(--accent); }
+  .q.new { animation:flash 2s ease-out; }
+  @keyframes flash { from { background:#3a4a2a; } to { background:transparent; } }
+  .sc { flex:none; width:46px; height:40px; border-radius:6px; display:flex; flex-direction:column; align-items:center;
+    justify-content:center; font-weight:700; line-height:1.05; }
+  .sc small { font-size:9px; font-weight:500; opacity:.85; }
+  .sc b { font-size:17px; }
+  .s-1,.s-0 { background:#3a4350; color:#dfe5ee; }
+  .s10 { background:#4a5a73; color:#fff; }
+  .s20 { background:#2f6fb5; color:#fff; }
+  .s30 { background:#2a9d8f; color:#fff; }
+  .s40 { background:#e6b422; color:#1a1400; }
+  .s45,.s46 { background:#f08a24; color:#1a0d00; }
+  .s50 { background:#e5532d; color:#fff; }
+  .s55 { background:#d12c4f; color:#fff; }
+  .s60 { background:#a3195b; color:#fff; }
+  .s70 { background:#6b1a8a; color:#fff; }
+  .qm { min-width:0; flex:1; }
+  .qm .place { font-size:14px; font-weight:600; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .qm .meta { font-size:11px; color:var(--muted); margin-top:2px; }
+  #qDetail { flex:1 1 45%; min-height:60px; overflow-y:auto; border-top:2px solid var(--line); padding:10px 12px; font-size:13px; }
+  #qDetail h3 { margin:0 0 6px; font-size:15px; }
+  #qDetail .kv { color:var(--muted); font-size:12px; margin-bottom:6px; line-height:1.6; }
+  #qDetail .grp { margin-top:8px; display:flex; gap:8px; align-items:flex-start; }
+  #qDetail .grp .sc { width:40px; height:26px; flex-direction:row; border-radius:4px; }
+  #qDetail .grp .sc b { font-size:13px; }
+  #qDetail .grp .names { font-size:12px; line-height:1.6; }
+  .empty { padding:24px 12px; color:var(--muted); font-size:13px; text-align:center; }
 </style>
 </head>
 <body>
@@ -71,9 +118,6 @@
   <input type="text" id="inNerv" placeholder="https://www.youtube.com/watch?v=… や 動画ID">
   <small>ライブ配信のURLが変わったら、ここに貼り直してください。</small>
 
-  <label>地震モニターのURL</label>
-  <input type="text" id="inMonitor">
-
   <div class="row">
     <button id="btnReset">初期値に戻す</button>
     <button id="btnSave">保存して反映</button>
@@ -83,11 +127,15 @@
 <div id="main">
   <div class="pane" id="paneVideo"><span class="tag">ライブ映像</span></div>
   <div id="split"></div>
-  <div class="pane" id="paneMonitor">
-    <span class="tag">地震モニター</span>
-    <div class="fallback" id="fallback" hidden>
-      表示されない場合は、サイト側が埋め込みを許可していない可能性があります →
-      <a id="openMonitor" target="_blank" rel="noopener">新しいウィンドウで開く</a>
+  <div class="pane" id="paneQuake">
+    <div id="qHead">
+      <span class="dot" id="qDot"></span><span id="qStatus">接続中…</span>
+      <a href="https://www.lmoni.bosai.go.jp/monitor/" target="_blank" rel="noopener">強震モニタを開く ↗</a>
+    </div>
+    <div id="alerts"></div>
+    <div id="qBody">
+      <div id="qList"><div class="empty">読み込み中…</div></div>
+      <div id="qDetail"><div class="empty">地震を選ぶと詳細が表示されます</div></div>
     </div>
   </div>
 </div>
@@ -98,17 +146,21 @@
     wn:   "https://www.youtube.com/watch?v=2oCUnhel0YE",   // ウェザーニュース
     nerv: "https://www.youtube.com/watch?v=Odz4oWGT4NY",   // NERV
     src: "wn",         // 現在表示している映像: wn / nerv
-    monitor: "https://www.lmoni.bosai.go.jp/monitor/",
     layout: "row",     // row = 左右, col = 上下
-    swap: false,       // true で映像と地震モニターの位置を入れ替え
+    swap: false,       // true で映像と地震情報の位置を入れ替え
     ratio: 40          // 映像側の割合(%)
   };
+  const API = "https://api.p2pquake.net/v2";
+  const WS_URL = "wss://api.p2pquake.net/v2/ws";
+  const POLL_MS = 60000;      // WebSocket が切れている間の再取得間隔
+  const KEEP = 40;            // 一覧に残す件数
 
   const $ = id => document.getElementById(id);
   const load = () => { try { return { ...DEFAULTS, ...JSON.parse(localStorage.getItem("dash") || "{}") }; } catch { return { ...DEFAULTS }; } };
   const store = s => { try { localStorage.setItem("dash", JSON.stringify(s)); } catch {} };
   let S = load();
 
+  /* ================= 映像 ================= */
   const parseVideoId = v => {
     v = (v || "").trim();
     if (!v) return "";
@@ -116,20 +168,11 @@
     if (m) return m[1];
     return /^[\w-]{11}$/.test(v) ? v : "";
   };
-
   const videoSrc = () => {
-    // mute=1: 自動再生をブラウザに止められにくくする(音は動画のプレイヤーでONにできます)
     const common = "autoplay=1&mute=1&playsinline=1&rel=0";
     const id = parseVideoId(S[S.src]);
     return id ? `https://www.youtube.com/embed/${id}?${common}` : "about:blank";
   };
-
-  const markSrc = () => {
-    document.querySelectorAll("#bar button[data-src]").forEach(b => b.classList.toggle("on", b.dataset.src === S.src));
-    $("paneVideo").querySelector(".tag").textContent = S.src === "nerv" ? "NERV" : "ウェザーニュース";
-  };
-  const renderVideo = () => { markSrc(); mount($("paneVideo"), videoSrc(), "YouTube ライブ"); };
-
   const mount = (pane, src, title) => {
     pane.querySelector("iframe")?.remove();
     const f = document.createElement("iframe");
@@ -139,50 +182,224 @@
     f.referrerPolicy = "strict-origin-when-cross-origin";
     pane.prepend(f);
   };
+  const markSrc = () => {
+    document.querySelectorAll("#bar button[data-src]").forEach(b => b.classList.toggle("on", b.dataset.src === S.src));
+    $("paneVideo").querySelector(".tag").textContent = S.src === "nerv" ? "NERV" : "ウェザーニュース";
+  };
+  const renderVideo = () => { markSrc(); mount($("paneVideo"), videoSrc(), "YouTube ライブ"); };
 
   const applyLayout = () => {
-    const main = $("main"), v = $("paneVideo"), m = $("paneMonitor"), sp = $("split");
+    const main = $("main"), v = $("paneVideo"), q = $("paneQuake"), sp = $("split");
     main.classList.toggle("col", S.layout === "col");
-    // 並び順
-    const order = S.swap ? [m, sp, v] : [v, sp, m];
+    const order = S.swap ? [q, sp, v] : [v, sp, q];
     order.forEach(el => main.appendChild(el));
-    // サイズ(映像側を ratio% に、残りをモニターに)
-    const vr = S.ratio, mr = 100 - S.ratio;
-    v.style.flex = `${vr} 1 0`; m.style.flex = `${mr} 1 0`;
+    v.style.flex = `${S.ratio} 1 0`; q.style.flex = `${100 - S.ratio} 1 0`;
     $("selRatio").value = String(S.ratio);
   };
 
-  const render = () => {
-    applyLayout();
-    renderVideo();
-    mount($("paneMonitor"), S.monitor, "地震モニター");
-    $("openMonitor").href = S.monitor;
-    $("fallback").hidden = false;
-    setTimeout(() => { $("fallback").hidden = true; }, 12000);
+  /* ================= 地震情報 ================= */
+  const SCALE = {
+    "-1": ["?", "不明"], 0: ["0", "震度"], 10: ["1", "震度"], 20: ["2", "震度"], 30: ["3", "震度"], 40: ["4", "震度"],
+    45: ["5弱", "震度"], 46: ["5弱~", "震度"], 50: ["5強", "震度"], 55: ["6弱", "震度"], 60: ["6強", "震度"], 70: ["7", "震度"]
+  };
+  const TSUNAMI = {
+    None: "この地震による津波の心配なし", Unknown: "津波の有無は不明", Checking: "津波の有無を調査中",
+    NonEffective: "若干の海面変動の可能性(被害の心配なし)", Watch: "津波注意報が発表中", Warning: "津波予報が発表中"
+  };
+  const scBadge = (v, cls = "") => {
+    const [label, cap] = SCALE[v] || ["?", "不明"];
+    const d = document.createElement("div");
+    d.className = `sc s${v} ${cls}`.trim();
+    if (cls === "mini") { const b = document.createElement("b"); b.textContent = label; d.append(b); return d; }
+    const s = document.createElement("small"), b = document.createElement("b");
+    s.textContent = cap; b.textContent = label; d.append(s, b);
+    return d;
+  };
+  const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
+  const fmtTime = t => (t || "").slice(5, 16);            // "MM/DD HH:mm"
+  const mag = h => (h && h.magnitude >= 0) ? `M${Number(h.magnitude).toFixed(1)}` : "M不明";
+  const dep = h => !h || h.depth < 0 ? "深さ不明" : h.depth === 0 ? "ごく浅い" : `深さ${h.depth}km`;
+
+  let quakes = [];            // code 551 のみ(新しい順)
+  const seen = new Set();     // id で重複排除
+  let selectedId = null;
+
+  const addQuake = (item, isNew) => {
+    if (!item || item.code !== 551 || seen.has(item.id)) return false;
+    seen.add(item.id);
+    quakes.push(item);
+    quakes.sort((a, b) => (b.earthquake?.time || b.time || "").localeCompare(a.earthquake?.time || a.time || ""));
+    quakes = quakes.slice(0, KEEP);
+    if (isNew) item._new = true;
+    return true;
   };
 
-  // --- ボタン類 ---
+  const renderList = () => {
+    const box = $("qList");
+    box.replaceChildren();
+    if (!quakes.length) { box.append(el("div", "empty", "地震情報はまだありません")); return; }
+    for (const it of quakes) {
+      const e = it.earthquake || {}, h = e.hypocenter || {};
+      const row = el("div", "q" + (it.id === selectedId ? " sel" : "") + (it._new ? " new" : ""));
+      row.append(scBadge(e.maxScale ?? -1));
+      const m = el("div", "qm");
+      m.append(el("div", "place", h.name || "震源不明"),
+               el("div", "meta", `${fmtTime(e.time)} ・ ${mag(h)} ・ ${dep(h)}`));
+      row.append(m);
+      row.onclick = () => { selectedId = it.id; renderList(); renderDetail(); };
+      box.append(row);
+      it._new = false;
+    }
+  };
+
+  const renderDetail = () => {
+    const box = $("qDetail");
+    const it = quakes.find(x => x.id === selectedId) || quakes[0];
+    box.replaceChildren();
+    if (!it) { box.append(el("div", "empty", "地震を選ぶと詳細が表示されます")); return; }
+    if (!selectedId) selectedId = it.id;
+    const e = it.earthquake || {}, h = e.hypocenter || {};
+    box.append(el("h3", "", h.name || "震源不明"));
+    const kv = el("div", "kv");
+    const lines = [
+      `発生: ${e.time || "-"}`,
+      `${mag(h)} ・ ${dep(h)}`,
+      `津波: ${TSUNAMI[e.domesticTsunami] || e.domesticTsunami || "-"}`
+    ];
+    if (it.issue?.source) lines.push(`発表: ${it.issue.source}`);
+    if (it.comments?.freeFormComment) lines.push(it.comments.freeFormComment);
+    lines.forEach((t, i) => { if (i) kv.append(document.createElement("br")); kv.append(document.createTextNode(t)); });
+    box.append(kv);
+
+    // 震度ごとに観測地点をまとめる(強い順)
+    const groups = new Map();
+    for (const p of it.points || []) {
+      if (!groups.has(p.scale)) groups.set(p.scale, []);
+      groups.get(p.scale).push(p.addr || p.pref || "");
+    }
+    [...groups.keys()].sort((a, b) => b - a).forEach(sc => {
+      const g = el("div", "grp");
+      g.append(scBadge(sc, "mini"));
+      const names = groups.get(sc);
+      const shown = names.slice(0, 40).join("、") + (names.length > 40 ? ` ほか${names.length - 40}地点` : "");
+      g.append(el("div", "names", shown));
+      box.append(g);
+    });
+    if (!groups.size) box.append(el("div", "kv", "観測地点の情報はありません"));
+  };
+
+  const renderAll = () => { renderList(); renderDetail(); };
+
+  /* ---- 警報バナー(緊急地震速報 / 津波) ---- */
+  let eewTimer = null, tsunami = null;
+  const showEew = it => {
+    if (it.test) return;
+    const box = $("alerts");
+    box.querySelector(".eew")?.remove();
+    if (it.cancelled) return;
+    const h = it.earthquake?.hypocenter || {};
+    const a = el("div", "alert eew", `緊急地震速報(警報) ${h.name || ""} ${mag(h)}`);
+    const areas = (it.areas || []).map(x => x.name).filter(Boolean).slice(0, 12).join("、");
+    if (areas) a.append(el("small", "", `対象: ${areas}`));
+    box.prepend(a);
+    clearTimeout(eewTimer);
+    eewTimer = setTimeout(() => a.remove(), 3 * 60 * 1000);
+  };
+  const renderTsunami = () => {
+    const box = $("alerts");
+    box.querySelector(".tsu")?.remove();
+    if (!tsunami || tsunami.cancelled || !(tsunami.areas || []).length) return;
+    const a = el("div", "alert tsu", "津波予報が発表されています");
+    const lv = { MajorWarning: "大津波警報", Warning: "津波警報", Watch: "津波注意報" };
+    const txt = tsunami.areas.slice(0, 8).map(x => `${x.name}(${lv[x.grade] || "予報"})`).join("、");
+    a.append(el("small", "", txt));
+    box.append(a);
+  };
+
+  /* ---- 取得 ---- */
+  const setStatus = (kind, text) => { $("qDot").className = "dot " + kind; $("qStatus").textContent = text; };
+  const stamp = () => new Date().toLocaleTimeString("ja-JP", { hour: "2-digit", minute: "2-digit", second: "2-digit" });
+
+  const fetchHistory = async () => {
+    const res = await fetch(`${API}/history?codes=551&limit=${KEEP}`);
+    if (!res.ok) throw new Error("HTTP " + res.status);
+    const arr = await res.json();
+    let added = 0;
+    for (const it of arr) if (addQuake(it, false)) added++;
+    renderAll();
+    return added;
+  };
+  const fetchTsunami = async () => {
+    try {
+      const res = await fetch(`${API}/history?codes=552&limit=1`);
+      if (!res.ok) return;
+      const arr = await res.json();
+      const it = arr[0];
+      // 6時間以内の発表のみ表示
+      const t = it && Date.parse((it.time || "").replace(/\//g, "-").replace(" ", "T") + "+09:00");
+      tsunami = (it && t && Date.now() - t < 6 * 3600 * 1000) ? it : null;
+      renderTsunami();
+    } catch {}
+  };
+
+  let ws = null, retry = 0, pollTimer = null, wsAlive = false;
+  const startPolling = () => {
+    if (pollTimer) return;
+    pollTimer = setInterval(async () => {
+      try { await fetchHistory(); await fetchTsunami(); setStatus("poll", `1分ごとに更新中 ・ 最終 ${stamp()}`); }
+      catch { setStatus("err", "取得に失敗しました。再試行します"); }
+    }, POLL_MS);
+  };
+  const stopPolling = () => { clearInterval(pollTimer); pollTimer = null; };
+
+  const connect = () => {
+    try { ws = new WebSocket(WS_URL); } catch { startPolling(); return; }
+    ws.onopen = () => { wsAlive = true; retry = 0; stopPolling(); setStatus("live", `リアルタイム受信中 ・ ${stamp()}`); fetchHistory().catch(() => {}); fetchTsunami(); };
+    ws.onmessage = ev => {
+      let it; try { it = JSON.parse(ev.data); } catch { return; }
+      if (it.code === 551) { if (addQuake(it, true)) renderAll(); }
+      else if (it.code === 552) { tsunami = it; renderTsunami(); }
+      else if (it.code === 556) { showEew(it); }
+      setStatus("live", `リアルタイム受信中 ・ ${stamp()}`);
+    };
+    ws.onclose = ws.onerror = () => {
+      if (!wsAlive && retry > 0) { /* 連続失敗 */ }
+      wsAlive = false;
+      setStatus("poll", "再接続中(その間は1分ごとに更新)");
+      startPolling();
+      clearTimeout(connect._t);
+      connect._t = setTimeout(connect, Math.min(60000, 3000 * 2 ** retry++));
+    };
+  };
+
+  const startQuake = async () => {
+    setStatus("", "接続中…");
+    try { await fetchHistory(); setStatus("poll", `取得済み ・ ${stamp()}`); }
+    catch { setStatus("err", "取得に失敗しました(ネットワークを確認)"); $("qList").replaceChildren(el("div", "empty", "地震情報を取得できませんでした")); }
+    fetchTsunami();
+    connect();
+  };
+
+  /* ================= UI ================= */
+  const render = () => { applyLayout(); renderVideo(); };
   $("btnLayout").onclick = () => { S.layout = S.layout === "row" ? "col" : "row"; store(S); applyLayout(); };
   $("btnSwap").onclick   = () => { S.swap = !S.swap; store(S); applyLayout(); };
   $("selRatio").onchange = e => { S.ratio = +e.target.value; store(S); applyLayout(); };
-  $("btnReload").onclick = render;
+  $("btnReload").onclick = () => { render(); fetchHistory().catch(() => {}); fetchTsunami(); };
   document.querySelectorAll("#bar button[data-src]").forEach(b => b.onclick = () => {
     if (S.src === b.dataset.src) return;
-    S.src = b.dataset.src; store(S); renderVideo();   // 映像だけ切り替え(地震モニターは再読込しない)
+    S.src = b.dataset.src; store(S); renderVideo();
   });
 
-  // --- 設定 ---
-  const fill = () => { $("inWn").value = S.wn; $("inNerv").value = S.nerv; $("inMonitor").value = S.monitor; };
+  const fill = () => { $("inWn").value = S.wn; $("inNerv").value = S.nerv; };
   $("btnSettings").onclick = () => { fill(); $("settings").classList.toggle("open"); };
   $("btnSave").onclick = () => {
     S.wn = $("inWn").value.trim() || DEFAULTS.wn;
     S.nerv = $("inNerv").value.trim() || DEFAULTS.nerv;
-    S.monitor = $("inMonitor").value.trim() || DEFAULTS.monitor;
-    store(S); $("settings").classList.remove("open"); render();
+    store(S); $("settings").classList.remove("open"); renderVideo();
   };
   $("btnReset").onclick = () => { S = { ...DEFAULTS }; store(S); fill(); render(); };
 
-  // --- 境界ドラッグでサイズ調整 ---
   const split = $("split");
   split.addEventListener("pointerdown", e => {
     split.setPointerCapture(e.pointerId);
@@ -203,6 +420,7 @@
   });
 
   render();
+  startQuake();
 })();
 </script>
 </body>
