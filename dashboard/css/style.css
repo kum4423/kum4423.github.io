@@ -1,0 +1,43 @@
+/* ===== 共通(ダッシュボード本体) ===== */
+:root { --bg:#111418; --panel:#1a1f26; --fg:#e6e9ee; --muted:#8a94a3; --accent:#4aa3ff; --line:#2a313b; --bar:36px; }
+* { box-sizing: border-box; }
+html, body { margin:0; height:100%; background:var(--bg); color:var(--fg);
+  font-family: system-ui, "Hiragino Sans", "Yu Gothic", sans-serif; overflow:hidden; }
+
+#bar { height:var(--bar); display:flex; align-items:center; gap:8px; padding:0 10px;
+  background:var(--panel); border-bottom:1px solid var(--line); font-size:13px; overflow-x:auto; white-space:nowrap; }
+#bar .title { font-weight:600; margin-right:6px; }
+#bar .sep { width:1px; height:18px; background:#38414d; flex:none; }
+#bar .spacer { flex:1; }
+#toggles { display:flex; gap:6px; }
+button { background:#252c36; color:var(--fg); border:1px solid #38414d; border-radius:6px;
+  padding:3px 9px; font-size:12px; cursor:pointer; font-family:inherit; }
+button:hover { border-color:var(--accent); }
+button.on { background:var(--accent); border-color:var(--accent); color:#06121f; font-weight:600; }
+
+/* ===== パネル配置(flex の order で並べ替え。DOMは動かさない=iframeが再読込されない) ===== */
+#main { height:calc(100% - var(--bar)); display:flex; }
+#main.col { flex-direction:column; }
+.pane { position:relative; min-width:0; min-height:0; overflow:hidden; background:var(--bg); }
+.pane-body { position:absolute; inset:0; }
+.divider { flex:0 0 6px; background:var(--line); cursor:col-resize; }
+#main.col .divider { cursor:row-resize; }
+.divider:hover, .divider.drag { background:var(--accent); }
+body.dragging iframe { pointer-events:none; }
+.widget-error { padding:16px; color:#ff9b9b; font-size:13px; line-height:1.6; }
+@media (max-width: 760px) { #main { flex-direction:column; } .divider { cursor:row-resize; } }
+
+/* ===== 設定パネル(各ウィジェットの settings 定義から自動生成) ===== */
+#settings { position:fixed; top:calc(var(--bar) + 8px); right:10px; z-index:10; width:min(520px, 94vw);
+  max-height:calc(100% - var(--bar) - 24px); overflow-y:auto;
+  background:var(--panel); border:1px solid #38414d; border-radius:10px; padding:14px; display:none;
+  box-shadow:0 8px 30px rgba(0,0,0,.5); font-size:13px; }
+#settings.open { display:block; }
+#settings fieldset { border:1px solid var(--line); border-radius:8px; margin:0 0 12px; padding:8px 12px 12px; }
+#settings legend { padding:0 6px; color:#aab3c0; }
+#settings label { display:block; margin:10px 0 3px; color:#aab3c0; }
+#settings input[type=text], #settings input[type=number], #settings textarea, #settings select {
+  width:100%; padding:6px 8px; background:#0f1317; color:var(--fg); border:1px solid #38414d; border-radius:6px; font-family:inherit; font-size:13px; }
+#settings textarea { min-height:90px; resize:vertical; }
+#settings small { color:var(--muted); display:block; margin-top:3px; line-height:1.5; }
+#settings .row { display:flex; gap:8px; justify-content:flex-end; }
